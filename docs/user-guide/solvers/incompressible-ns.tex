@@ -1131,6 +1131,10 @@ jump term. For the \inltt{Implicit} formulation you must use the
 \inltt{IterativeFull} option for the global linear system solver. A
 error is given if this is not the case.
 
+For 3DH1D simulations, GJP acts on the two-dimensional mesh for each
+Fourier mode. Omit \inltt{GJPNormalVelocity} or set it to \inltt{False}.
+Weighting the jumps by the local normal speed would couple Fourier modes.
+
 \subsection{Simulation Parameters}
 In Setting up the simulation, various parmeters can be used to set required 
 parameters such as TimeStep or determine the controls such as number of I/O.

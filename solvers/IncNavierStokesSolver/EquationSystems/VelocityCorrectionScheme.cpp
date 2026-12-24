@@ -123,6 +123,9 @@ void VelocityCorrectionScheme::v_InitObject(bool DeclareField)
 
     if (m_useGJPNormalVel)
     {
+        ASSERTL0(m_HomogeneousType != eHomogeneous1D,
+                 "3DH1D GJP requires GJPNormalVelocity=False because "
+                 "physical-space velocity weighting couples Fourier modes");
         ASSERTL0(!boost::iequals(m_session->GetSolverInfo("GJPStabilisation"),
                                  "SemiImplicit"),
                  "Can not  specify GJPNormalVelocity with"
@@ -640,7 +643,7 @@ void VelocityCorrectionScheme::v_GenerateSummary(SolverUtils::SummaryList &s)
         {
             SolverUtils::AddSummaryItem(
                 s, "GJP Normal Velocity",
-                m_session->GetSolverInfo("GJPNormalVelocity"));
+                m_useGJPNormalVel ? "True" : "False");
         }
     }
 }
@@ -690,16 +693,22 @@ void VelocityCorrectionScheme::v_DoInitialise(bool dumpInitialConditions)
 
     if (m_useGJPStabilisation)
     {
-        // initialise GJP in first field and copy to other convective fields
-        if (m_fields[0]->GetGJPData() == nullptr)
+        // The homogeneous Helmholtz solver shares plane zero's GJP data
+        // with the remaining Fourier modes of each field.
+        auto gjpField = [this](int i)
         {
-            std::dynamic_pointer_cast<MultiRegions::ContField>(m_fields[0])
-                ->InitGJPData();
-        }
-        for (unsigned i = 1; i < m_nConvectiveFields; ++i)
+            auto field = m_HomogeneousType == eHomogeneous1D
+                             ? m_fields[i]->GetPlane(0)
+                             : m_fields[i];
+            auto cg = std::dynamic_pointer_cast<MultiRegions::ContField>(field);
+            ASSERTL0(cg, "GJP requires a continuous field or a 3DH1D plane");
+            return cg;
+        };
+        auto first = gjpField(0);
+        first->InitGJPData();
+        for (int i = 1; i < m_nConvectiveFields; ++i)
         {
-            std::dynamic_pointer_cast<MultiRegions::ContField>(m_fields[i])
-                ->SetGJPData(m_fields[0]->GetGJPData());
+            gjpField(i)->SetGJPData(first->GetGJPData());
         }
     }
 }

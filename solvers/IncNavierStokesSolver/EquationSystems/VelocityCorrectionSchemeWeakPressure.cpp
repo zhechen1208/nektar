@@ -117,7 +117,7 @@ void VCSWeakPressure::v_GenerateSummary(SolverUtils::SummaryList &s)
         {
             SolverUtils::AddSummaryItem(
                 s, "GJP Normal Velocity",
-                m_session->GetSolverInfo("GJPNormalVelocity"));
+                m_useGJPNormalVel ? "True" : "False");
         }
     }
 }
